@@ -1,0 +1,33 @@
+<header class="topbar">
+  <div class="topbar-left">
+    <button type="button" class="icon-btn mobile-menu-btn" id="mobileMenuBtn" aria-label="Open navigation menu" aria-controls="appSidebar" aria-expanded="false">
+      <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+        <line x1="3" y1="6" x2="21" y2="6"></line>
+        <line x1="3" y1="12" x2="21" y2="12"></line>
+        <line x1="3" y1="18" x2="21" y2="18"></line>
+      </svg>
+    </button>
+    <div class="topbar-breadcrumb">
+      <span class="breadcrumb-root">Dhan Telegram Relay</span>
+      <span class="breadcrumb-sep" aria-hidden="true">/</span>
+      <h1 class="topbar-title"><%= pageTitle %></h1>
+    </div>
+  </div>
+
+  <div class="topbar-right">
+    <% if (pollPage && pollPage !== 'none') { %>
+      <span class="refresh-meta" id="refreshMeta">
+        Updated <time class="mono" id="lastSyncTime" datetime="<%= generatedAt %>"><%= new Date(generatedAt).toISOString().slice(11, 19) %> UTC</time>
+      </span>
+      <button type="button" class="btn-secondary" id="manualRefreshBtn">
+        <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+          <polyline points="23 4 23 10 17 10"></polyline>
+          <path d="M20.49 15a9 9 0 1 1-2.12-9.36L23 10"></path>
+        </svg>
+        <span>Refresh</span>
+      </button>
+    <% } else { %>
+      <span class="refresh-meta">Read-only configuration</span>
+    <% } %>
+  </div>
+</header>

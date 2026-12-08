@@ -1,0 +1,150 @@
+<%
+  function telegramStatusLabel(status) {
+    const map = {
+      healthy: 'Reachable (Healthy)',
+      standby: 'Configured (No Sends Yet)',
+      degraded: 'Degraded',
+      unreachable: 'Unreachable',
+      not_configured: 'Not Configured',
+    };
+    return map[status] || status;
+  }
+
+  function telegramTone(status) {
+    if (status === 'healthy') return 'status-success';
+    if (status === 'standby' || status === 'not_configured' || status === 'degraded') return 'status-warning';
+    return 'status-error';
+  }
+
+  function formatUtc(iso) {
+    if (!iso) return 'None yet';
+    return new Date(iso).toISOString().replace('T', ' ').slice(0, 19) + ' UTC';
+  }
+%>
+
+<section class="page-intro">
+  <p class="page-subtitle"><%= pageSubtitle %></p>
+  <div class="inline-meta">
+    <span>Application Process: <strong class="status-success" data-health="appStatus">Healthy</strong></span>
+    <span class="meta-sep" aria-hidden="true">·</span>
+    <span>Telegram API: <strong class="<%= telegramTone(health.telegram.status) %>" data-health="telegramStatusInline"><%= telegramStatusLabel(health.telegram.status) %></strong></span>
+    <span class="meta-sep" aria-hidden="true">·</span>
+    <span>Webhook Endpoint: <strong class="status-success" data-health="webhookStatusInline">Active</strong></span>
+  </div>
+</section>
+
+<div class="health-grid">
+  <section class="panel" aria-labelledby="appHealthHeading">
+    <div class="panel-header">
+      <div>
+        <h2 id="appHealthHeading" class="panel-title">Application Runtime Health</h2>
+        <p class="panel-description">Local Node.js process metrics independent of external Telegram API reachability.</p>
+      </div>
+      <span class="status-text status-success">Healthy</span>
+    </div>
+
+    <dl class="kv-list">
+      <div class="kv-row">
+        <dt>Process Status</dt>
+        <dd class="status-success" data-health="processStatus">Running</dd>
+      </div>
+      <div class="kv-row">
+        <dt>Node.js Version</dt>
+        <dd class="mono" data-health="nodeVersion"><%= health.application.nodeVersion %></dd>
+      </div>
+      <div class="kv-row">
+        <dt>Application Uptime</dt>
+        <dd class="mono" data-health="uptimeFormatted"><%= health.application.uptimeFormatted %></dd>
+      </div>
+      <div class="kv-row">
+        <dt>Resident Set Size (RSS)</dt>
+        <dd class="mono" data-health="rssMb"><%= health.application.memory.rssMb %> MB</dd>
+      </div>
+      <div class="kv-row">
+        <dt>Heap Used / Total</dt>
+        <dd class="mono" data-health="heapUsage"><%= health.application.memory.heapUsedMb %> MB / <%= health.application.memory.heapTotalMb %> MB</dd>
+      </div>
+      <div class="kv-row">
+        <dt>External Memory</dt>
+        <dd class="mono" data-health="externalMb"><%= health.application.memory.externalMb %> MB</dd>
+      </div>
+    </dl>
+  </section>
+
+  <section class="panel" aria-labelledby="telegramHealthHeading">
+    <div class="panel-header">
+      <div>
+        <h2 id="telegramHealthHeading" class="panel-title">Telegram API Availability</h2>
+        <p class="panel-description">External delivery status tracked separately so Telegram outages never mask app health.</p>
+      </div>
+      <span class="status-text <%= telegramTone(health.telegram.status) %>" data-health="telegramStatusBadge">
+        <%= telegramStatusLabel(health.telegram.status) %>
+      </span>
+    </div>
+
+    <dl class="kv-list">
+      <div class="kv-row">
+        <dt>Integration Configured</dt>
+        <dd data-health="telegramConfigured"><%= health.telegram.configured ? 'Yes' : 'No' %></dd>
+      </div>
+      <div class="kv-row">
+        <dt>Consecutive Failures</dt>
+        <dd class="mono <%= health.telegram.consecutiveFailures > 0 ? 'status-error' : '' %>" data-health="consecutiveFailures"><%= health.telegram.consecutiveFailures %></dd>
+      </div>
+      <div class="kv-row">
+        <dt>Total Sent / Failed</dt>
+        <dd class="mono" data-health="telegramTotals"><%= health.telegram.totalSent %> sent · <%= health.telegram.totalFailed %> failed</dd>
+      </div>
+      <div class="kv-row">
+        <dt>Last Successful Send</dt>
+        <dd class="mono" data-health="telegramLastSuccess"><%= formatUtc(health.telegram.lastSuccessAt) %></dd>
+      </div>
+      <div class="kv-row">
+        <dt>Last Error Timestamp</dt>
+        <dd class="mono" data-health="telegramLastErrorAt"><%= formatUtc(health.telegram.lastErrorAt) %></dd>
+      </div>
+      <div class="kv-row">
+        <dt>Last Error Summary</dt>
+        <dd class="cell-error-text" data-health="telegramLastErrorMsg"><%= health.telegram.lastErrorMessage || 'None' %></dd>
+      </div>
+    </dl>
+  </section>
+
+  <section class="panel panel-span-full" aria-labelledby="endpointDiagnosticsHeading">
+    <div class="panel-header">
+      <div>
+        <h2 id="endpointDiagnosticsHeading" class="panel-title">Webhook Endpoint &amp; Error Diagnostics</h2>
+        <p class="panel-description">Inbound listener health and recent application error count.</p>
+      </div>
+    </div>
+
+    <dl class="kv-list kv-list-two-col">
+      <div class="kv-row">
+        <dt>Webhook Endpoint Status</dt>
+        <dd class="status-success">Active (<span class="mono">POST <%= health.webhook.endpoint %></span>)</dd>
+      </div>
+      <div class="kv-row">
+        <dt>Webhook Authentication</dt>
+        <dd class="<%= health.webhook.authenticationEnabled ? 'status-success' : 'status-warning' %>">
+          <%= health.webhook.authenticationEnabled ? 'Protected by WEBHOOK_SECRET' : 'Not configured' %>
+        </dd>
+      </div>
+      <div class="kv-row">
+        <dt>Last Webhook Received</dt>
+        <dd class="mono" data-health="lastWebhookAt"><%= formatUtc(health.webhook.lastWebhookAt) %></dd>
+      </div>
+      <div class="kv-row">
+        <dt>Active Dedupe Keys</dt>
+        <dd class="mono" data-health="dedupeActiveKeys"><%= health.webhook.dedupeActiveKeys %> (TTL <%= health.webhook.dedupeTtlSeconds %>s)</dd>
+      </div>
+      <div class="kv-row">
+        <dt>Recent Errors (Last 60m)</dt>
+        <dd class="mono <%= health.diagnostics.recentErrorCount > 0 ? 'status-error' : '' %>" data-health="recentErrorCount"><%= health.diagnostics.recentErrorCount %></dd>
+      </div>
+      <div class="kv-row">
+        <dt>Buffered Warnings / Errors</dt>
+        <dd class="mono" data-health="bufferedAlerts"><%= health.diagnostics.totalBufferedWarnings %> warnings · <%= health.diagnostics.totalBufferedErrors %> errors</dd>
+      </div>
+    </dl>
+  </section>
+</div>

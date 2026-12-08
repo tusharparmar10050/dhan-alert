@@ -1,0 +1,36 @@
+services:
+  - type: web
+    name: dhan-telegram-relay
+    runtime: node
+    plan: free
+    buildCommand: npm install
+    startCommand: npm start
+    healthCheckPath: /health
+    autoDeploy: true
+    envVars:
+      - key: NODE_ENV
+        value: production
+      - key: TELEGRAM_BOT_TOKEN
+        sync: false
+      - key: TELEGRAM_CHAT_ID
+        sync: false
+      - key: WEBHOOK_SECRET
+        sync: false
+      - key: ADMIN_TOKEN
+        sync: false
+      - key: SESSION_TTL_MINUTES
+        value: "480"
+      - key: DEDUPE_TTL_SECONDS
+        value: "60"
+      - key: TELEGRAM_MAX_RETRIES
+        value: "3"
+      - key: ACTIVITY_MAX_ENTRIES
+        value: "200"
+      - key: LOG_MAX_ENTRIES
+        value: "250"
+      - key: LOG_MAX_MB
+        value: "50"
+      - key: LOG_RETENTION_MINUTES
+        value: "1440"
+      - key: LOG_CLEANUP_INTERVAL_SECONDS
+        value: "300"

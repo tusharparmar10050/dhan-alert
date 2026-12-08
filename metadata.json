@@ -1,0 +1,6 @@
+{
+  "name": "Dhan Telegram Relay",
+  "description": "Database-free Dhan webhook to Telegram alert relay with a server-rendered EJS admin dashboard.",
+  "requestFramePermissions": [],
+  "majorCapabilities": []
+}

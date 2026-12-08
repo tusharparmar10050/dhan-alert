@@ -1,0 +1,103 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title><%= title %></title>
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=JetBrains+Mono:wght@400;500;600&family=Plus+Jakarta+Sans:wght@400;500;600;700&display=swap" rel="stylesheet" />
+  <link rel="stylesheet" href="/css/dashboard.css" />
+</head>
+<body class="auth-body">
+  <main class="auth-container">
+    <section class="auth-card" aria-labelledby="authHeading">
+      <div class="auth-brand">
+        <img src="/assets/logo.svg" alt="" width="32" height="32" />
+        <div>
+          <h1 id="authHeading" class="auth-title">Dhan Telegram Relay</h1>
+          <p class="auth-subtitle">
+            <% if (needsInitialSetup) { %>
+              Initial Administrator Setup
+            <% } else { %>
+              Admin Console Authentication
+            <% } %>
+          </p>
+        </div>
+      </div>
+
+      <% if (notice) { %>
+        <div class="alert-box alert-info" role="status"><%= notice %></div>
+      <% } %>
+
+      <% if (error) { %>
+        <div class="alert-box alert-error" role="alert"><%= error %></div>
+      <% } %>
+
+      <% if (needsInitialSetup) { %>
+        <div class="auth-hint">
+          <p>
+            <code>ADMIN_TOKEN</code> is not currently configured in the environment. Set a temporary in-memory admin token below to access the dashboard during this runtime, or configure <code>ADMIN_TOKEN</code> in your deployment environment variables.
+          </p>
+        </div>
+
+        <form method="POST" action="/dashboard/setup" class="auth-form" autocomplete="off">
+          <div class="form-field">
+            <label for="adminToken">New Admin Token</label>
+            <input
+              type="password"
+              id="adminToken"
+              name="adminToken"
+              required
+              minlength="8"
+              autocomplete="new-password"
+              placeholder="Minimum 8 characters"
+            />
+          </div>
+
+          <div class="form-field">
+            <label for="confirmToken">Confirm Admin Token</label>
+            <input
+              type="password"
+              id="confirmToken"
+              name="confirmToken"
+              required
+              minlength="8"
+              autocomplete="new-password"
+              placeholder="Re-enter admin token"
+            />
+          </div>
+
+          <button type="submit" class="btn-primary btn-full">Configure Token &amp; Sign In</button>
+        </form>
+      <% } else { %>
+        <form method="POST" action="/dashboard/login" class="auth-form" autocomplete="off">
+          <input type="hidden" name="next" value="<%= nextPath || '/dashboard' %>" />
+
+          <div class="form-field">
+            <label for="adminToken">Admin Token</label>
+            <input
+              type="password"
+              id="adminToken"
+              name="adminToken"
+              required
+              autofocus
+              autocomplete="current-password"
+              placeholder="Enter ADMIN_TOKEN"
+              <%= rateLimited ? 'disabled' : '' %>
+            />
+          </div>
+
+          <button type="submit" class="btn-primary btn-full" <%= rateLimited ? 'disabled' : '' %>>
+            Sign In to Dashboard
+          </button>
+        </form>
+      <% } %>
+
+      <p class="auth-footnote">
+        Sessions use signed HttpOnly cookies and expire automatically. No credentials are stored in browser local storage.
+      </p>
+    </section>
+  </main>
+</body>
+</html>

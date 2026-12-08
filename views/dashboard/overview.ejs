@@ -1,0 +1,136 @@
+<%
+  function formatStatusLabel(status) {
+    const map = {
+      operational: 'Operational',
+      healthy: 'Healthy',
+      standby: 'Standby (Ready)',
+      degraded: 'Degraded',
+      unreachable: 'Unreachable',
+      not_configured: 'Not Configured',
+      delivered: 'Delivered',
+      duplicate: 'Duplicate Blocked',
+      failed: 'Failed',
+      rejected: 'Invalid Payload',
+      unauthorized: 'Unauthorized',
+    };
+    return map[status] || status;
+  }
+
+  function statusToneClass(status) {
+    if (status === 'operational' || status === 'healthy' || status === 'delivered') return 'status-success';
+    if (status === 'standby' || status === 'duplicate' || status === 'degraded' || status === 'not_configured') return 'status-warning';
+    return 'status-error';
+  }
+
+  function formatUtc(iso) {
+    if (!iso) return 'None yet';
+    return new Date(iso).toISOString().replace('T', ' ').slice(0, 19) + ' UTC';
+  }
+%>
+
+<section class="page-intro">
+  <p class="page-subtitle"><%= pageSubtitle %></p>
+  <div class="inline-meta">
+    <span>Application: <strong class="<%= statusToneClass(stats.appStatus) %>" data-field="appStatus"><%= formatStatusLabel(stats.appStatus) %></strong></span>
+    <span class="meta-sep" aria-hidden="true">·</span>
+    <span>Telegram API: <strong class="<%= statusToneClass(telegram.status) %>" data-field="telegramStatus"><%= formatStatusLabel(telegram.status) %></strong></span>
+    <span class="meta-sep" aria-hidden="true">·</span>
+    <span>Last Success: <time class="mono" data-field="lastSuccessAt"><%= formatUtc(stats.lastSuccessAt) %></time></span>
+  </div>
+</section>
+
+<section class="kpi-grid" aria-label="Key relay statistics">
+  <article class="metric-card">
+    <span class="metric-label">Total Webhook Requests</span>
+    <strong class="metric-value mono" data-field="totalWebhooks"><%= stats.totalWebhooks %></strong>
+    <span class="metric-footnote">Since process start</span>
+  </article>
+
+  <article class="metric-card">
+    <span class="metric-label">Delivered Telegram Alerts</span>
+    <strong class="metric-value mono status-success" data-field="deliveredAlerts"><%= stats.deliveredAlerts %></strong>
+    <span class="metric-footnote" data-field="deliveryRate">
+      <%= stats.deliveryRate !== null ? stats.deliveryRate + '% delivery rate' : 'No deliveries attempted yet' %>
+    </span>
+  </article>
+
+  <article class="metric-card">
+    <span class="metric-label">Duplicates Blocked</span>
+    <strong class="metric-value mono status-warning" data-field="duplicatesBlocked"><%= stats.duplicatesBlocked %></strong>
+    <span class="metric-footnote" data-field="dedupeMeta">Window: <%= dedupe.ttlSeconds %>s · Active keys: <%= dedupe.activeKeys %></span>
+  </article>
+
+  <article class="metric-card">
+    <span class="metric-label">Failed Notifications</span>
+    <strong class="metric-value mono <%= stats.failedNotifications > 0 ? 'status-error' : '' %>" data-field="failedNotifications"><%= stats.failedNotifications %></strong>
+    <span class="metric-footnote" data-field="lastErrorAt">
+      <%= stats.lastErrorAt ? 'Last error: ' + formatUtc(stats.lastErrorAt) : 'No delivery errors recorded' %>
+    </span>
+  </article>
+
+  <article class="metric-card">
+    <span class="metric-label">Application Uptime</span>
+    <strong class="metric-value mono" data-field="uptimeFormatted"><%= stats.uptimeFormatted %></strong>
+    <span class="metric-footnote mono">Started <%= formatUtc(stats.startedAt) %></span>
+  </article>
+
+  <article class="metric-card">
+    <span class="metric-label">Telegram Delivery Status</span>
+    <strong class="metric-value <%= statusToneClass(telegram.status) %>" data-field="telegramStatusCard"><%= formatStatusLabel(telegram.status) %></strong>
+    <span class="metric-footnote" data-field="telegramRetrySummary">
+      Retries used: <%= telegram.totalRetries %> · Consecutive fails: <%= telegram.consecutiveFailures %>
+    </span>
+  </article>
+</section>
+
+<section class="panel" aria-labelledby="recentActivityHeading">
+  <div class="panel-header">
+    <div>
+      <h2 id="recentActivityHeading" class="panel-title">Recent Webhook Activity</h2>
+      <p class="panel-description">Latest 8 sanitized webhook events processed in memory (payload secrets excluded).</p>
+    </div>
+    <a href="/dashboard/activity" class="text-link">View full activity log</a>
+  </div>
+
+  <div class="table-wrap">
+    <table class="data-table responsive-table" id="overviewActivityTable">
+      <thead>
+        <tr>
+          <th scope="col">Timestamp</th>
+          <th scope="col">Symbol</th>
+          <th scope="col">Exchange</th>
+          <th scope="col">Alert Type</th>
+          <th scope="col" class="num-col">Price</th>
+          <th scope="col">Status</th>
+          <th scope="col">Error Details</th>
+        </tr>
+      </thead>
+      <tbody id="overviewActivityBody">
+        <% if (recentActivity.length === 0) { %>
+          <tr class="empty-row">
+            <td colspan="7">
+              <div class="empty-state">
+                <strong>No webhook requests received yet.</strong>
+                <span>Send a POST request to <code>/webhook/dhan</code> to see live relay metrics and Telegram delivery outcomes here.</span>
+              </div>
+            </td>
+          </tr>
+        <% } else { %>
+          <% recentActivity.forEach((item) => { %>
+            <tr>
+              <td data-label="Timestamp" class="mono cell-muted"><%= formatUtc(item.timestamp) %></td>
+              <td data-label="Symbol" class="mono cell-strong"><%= item.symbol %></td>
+              <td data-label="Exchange" class="mono"><%= item.exchange %></td>
+              <td data-label="Alert Type"><%= item.alertType %></td>
+              <td data-label="Price" class="mono num-col"><%= item.price !== null ? Number(item.price).toFixed(2) : '—' %></td>
+              <td data-label="Status">
+                <span class="status-text <%= statusToneClass(item.status) %>"><%= formatStatusLabel(item.status) %></span>
+              </td>
+              <td data-label="Error Details" class="cell-error-text"><%= item.errorMessage || '—' %></td>
+            </tr>
+          <% }); %>
+        <% } %>
+      </tbody>
+    </table>
+  </div>
+</section>

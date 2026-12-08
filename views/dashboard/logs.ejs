@@ -1,0 +1,84 @@
+<%
+  function formatUtc(iso) {
+    if (!iso) return '—';
+    return new Date(iso).toISOString().replace('T', ' ').slice(0, 19) + ' UTC';
+  }
+
+  function levelTone(level) {
+    if (level === 'ERROR') return 'status-error';
+    if (level === 'WARN') return 'status-warning';
+    return 'status-info';
+  }
+
+  const levels = ['ALL', 'INFO', 'WARN', 'ERROR'];
+%>
+
+<section class="page-intro">
+  <p class="page-subtitle"><%= pageSubtitle %></p>
+  <div class="inline-meta">
+    <span id="logBufferSummary">Buffered: <strong class="mono"><%= logs.bufferSize %></strong> / <span class="mono"><%= logs.maxEntries %></span></span>
+    <span class="meta-sep" aria-hidden="true">·</span>
+    <span id="logSpaceSummary">Space: <strong class="mono"><%= logs.storage.usageFormatted %></strong> / <span class="mono"><%= logs.storage.maxMb %> MB</span> cap</span>
+    <span class="meta-sep" aria-hidden="true">·</span>
+    <span id="logRetentionSummary">Auto-delete: <span class="mono"><%= logs.storage.retentionMinutes %>m</span> TTL · Purged <strong class="mono"><%= logs.storage.autoDeletedCount %></strong></span>
+    <span class="meta-sep" aria-hidden="true">·</span>
+    <span id="logCountsSummary">INFO <strong class="mono"><%= logs.counts.INFO %></strong> · WARN <strong class="mono"><%= logs.counts.WARN %></strong> · ERROR <strong class="mono"><%= logs.counts.ERROR %></strong></span>
+  </div>
+</section>
+
+<section class="panel" aria-label="Application structured logs">
+  <div class="toolbar">
+    <div class="segmented-control" role="group" aria-label="Filter logs by level" id="logLevelGroup">
+      <% levels.forEach((lvl) => { %>
+        <button
+          type="button"
+          class="seg-btn <%= activeLevel === lvl ? 'is-active' : '' %>"
+          data-log-level="<%= lvl %>"
+          aria-pressed="<%= activeLevel === lvl ? 'true' : 'false' %>"
+        ><%= lvl %></button>
+      <% }); %>
+    </div>
+    <span class="toolbar-note">Tokens, cookies, and webhook secrets are automatically redacted.</span>
+  </div>
+
+  <div class="table-wrap">
+    <table class="data-table responsive-table" id="logsTable">
+      <thead>
+        <tr>
+          <th scope="col">Timestamp</th>
+          <th scope="col">Level</th>
+          <th scope="col">Event</th>
+          <th scope="col">Message &amp; Redacted Details</th>
+        </tr>
+      </thead>
+      <tbody id="logsTableBody">
+        <% if (logs.items.length === 0) { %>
+          <tr class="empty-row">
+            <td colspan="4">
+              <div class="empty-state">
+                <strong>No log entries match this level filter.</strong>
+                <span>Structured application events appear here automatically as webhooks and dashboard actions occur.</span>
+              </div>
+            </td>
+          </tr>
+        <% } else { %>
+          <% logs.items.forEach((entry) => { %>
+            <tr>
+              <td data-label="Timestamp" class="mono cell-muted"><%= formatUtc(entry.timestamp) %></td>
+              <td data-label="Level">
+                <span class="mono status-text <%= levelTone(entry.level) %>"><%= entry.level %></span>
+              </td>
+              <td data-label="Event" class="mono cell-strong"><%= entry.event %></td>
+              <td data-label="Details">
+                <div class="log-message"><%= entry.message %></div>
+                <% if (entry.details) { %>
+                  <div class="log-details mono"><%= JSON.stringify(entry.details) %></div>
+                <% } %>
+              </td>
+            </tr>
+          <% }); %>
+        <% } %>
+      </tbody>
+    </table>
+  </div>
+</section>

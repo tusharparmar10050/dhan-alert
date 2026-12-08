@@ -1,0 +1,168 @@
+<%
+  function integrationTone(status) {
+    if (status === 'healthy') return 'status-success';
+    if (status === 'standby' || status === 'configured' || status === 'not_configured' || status === 'degraded') return 'status-warning';
+    return 'status-error';
+  }
+
+  function integrationLabel(status) {
+    const map = {
+      healthy: 'Connected & Verified',
+      standby: 'Configured (Awaiting First Alert)',
+      configured: 'Configured',
+      degraded: 'Degraded (Recent Error)',
+      unreachable: 'Unreachable',
+      not_configured: 'Not Configured',
+    };
+    return map[status] || status;
+  }
+%>
+
+<section class="page-intro">
+  <p class="page-subtitle"><%= pageSubtitle %></p>
+  <div class="inline-meta">
+    <span>Mode: <strong>Read-only</strong></span>
+    <span class="meta-sep" aria-hidden="true">·</span>
+    <span>Secrets masked server-side; no environment variables exposed to browser JavaScript</span>
+  </div>
+</section>
+
+<div class="settings-grid">
+  <section class="panel" aria-labelledby="telegramSettingsHeading">
+    <div class="panel-header">
+      <div>
+        <h2 id="telegramSettingsHeading" class="panel-title">Telegram Bot Integration</h2>
+        <p class="panel-description">Outbound notification target configured via server environment variables.</p>
+      </div>
+    </div>
+
+    <dl class="kv-list">
+      <div class="kv-row">
+        <dt>Integration Status</dt>
+        <dd id="settingsTelegramStatus" class="<%= integrationTone(settings.telegram.integrationStatus) %>">
+          <%= integrationLabel(settings.telegram.integrationStatus) %>
+        </dd>
+      </div>
+
+      <div class="kv-row">
+        <dt>Bot Token Status</dt>
+        <dd class="mono <%= settings.telegram.botTokenConfigured ? 'status-success' : 'status-warning' %>">
+          <%= settings.telegram.botTokenConfigured ? 'Configured (' + settings.telegram.botTokenPreview + ')' : 'Not configured' %>
+        </dd>
+      </div>
+
+      <div class="kv-row">
+        <dt>Group Chat Status</dt>
+        <dd class="<%= settings.telegram.chatConfigured ? 'status-success' : 'status-warning' %>">
+          <%= settings.telegram.chatConfigured ? 'Configured · ' + settings.telegram.chatType : 'Not configured' %>
+        </dd>
+      </div>
+
+      <div class="kv-row">
+        <dt>Masked Chat ID</dt>
+        <dd class="mono"><%= settings.telegram.chatIdPreview %></dd>
+      </div>
+
+      <div class="kv-row">
+        <dt>Request Timeout</dt>
+        <dd class="mono"><%= settings.telegram.timeoutMs %> ms</dd>
+      </div>
+    </dl>
+
+    <div class="panel-action-bar" id="telegramTestPanel">
+      <div class="panel-action-buttons">
+        <button type="button" class="btn-secondary" data-telegram-test="verify">Verify Bot Token</button>
+        <button type="button" class="btn-primary" data-telegram-test="send">Send Test Message</button>
+      </div>
+      <p class="test-result" id="telegramTestResult" role="status" aria-live="polite" hidden></p>
+    </div>
+  </section>
+
+  <section class="panel" aria-labelledby="relayPolicyHeading">
+    <div class="panel-header">
+      <div>
+        <h2 id="relayPolicyHeading" class="panel-title">Webhook Security &amp; Reliability</h2>
+        <p class="panel-description">Inbound verification, duplicate suppression, and Telegram retry limits.</p>
+      </div>
+    </div>
+
+    <dl class="kv-list">
+      <div class="kv-row">
+        <dt>Webhook Endpoint</dt>
+        <dd class="mono">POST <%= settings.webhook.endpointPath %></dd>
+      </div>
+
+      <div class="kv-row">
+        <dt>Webhook Authentication</dt>
+        <dd class="<%= settings.webhook.authEnabled ? 'status-success' : 'status-warning' %>">
+          <%= settings.webhook.authEnabled ? 'Enabled (Secret configured)' : 'Disabled (WEBHOOK_SECRET not set)' %>
+        </dd>
+      </div>
+
+      <div class="kv-row">
+        <dt>Deduplication TTL</dt>
+        <dd class="mono"><%= settings.reliability.dedupeTtlSeconds %> seconds</dd>
+      </div>
+
+      <div class="kv-row">
+        <dt>Deduplication Buffer Cap</dt>
+        <dd class="mono"><%= settings.reliability.dedupeMaxEntries %> active keys</dd>
+      </div>
+
+      <div class="kv-row">
+        <dt>Maximum Retry Attempts</dt>
+        <dd class="mono"><%= settings.reliability.maxRetryAttempts %> retries (base backoff <%= settings.reliability.retryBaseDelayMs %> ms)</dd>
+      </div>
+    </dl>
+  </section>
+
+  <section class="panel panel-span-full" aria-labelledby="runtimeStorageHeading">
+    <div class="panel-header">
+      <div>
+        <h2 id="runtimeStorageHeading" class="panel-title">Session Security &amp; In-Memory Retention</h2>
+        <p class="panel-description">Database-free runtime architecture and administrative session parameters.</p>
+      </div>
+    </div>
+
+    <dl class="kv-list kv-list-two-col">
+      <div class="kv-row">
+        <dt>Admin Credential Source</dt>
+        <dd><%= settings.security.adminAuthSource %></dd>
+      </div>
+
+      <div class="kv-row">
+        <dt>Session Lifetime</dt>
+        <dd class="mono"><%= settings.security.sessionTtlMinutes %> minutes</dd>
+      </div>
+
+      <div class="kv-row">
+        <dt>Session Cookie Attributes</dt>
+        <dd class="mono"><%= settings.security.cookieFlags %></dd>
+      </div>
+
+      <div class="kv-row">
+        <dt>Storage Architecture</dt>
+        <dd><%= settings.storage.mode %></dd>
+      </div>
+
+      <div class="kv-row">
+        <dt>Activity Log Cap</dt>
+        <dd class="mono"><%= settings.storage.activityMaxEntries %> events</dd>
+      </div>
+
+      <div class="kv-row">
+        <dt>Application Log Cap</dt>
+        <dd class="mono"><%= settings.storage.logMaxEntries %> entries · max <%= settings.storage.logMaxMb %> MB (&lt; 100 MB)</dd>
+      </div>
+
+      <div class="kv-row">
+        <dt>Log Auto-Delete Policy</dt>
+        <dd class="mono">Expire after <%= settings.storage.logRetentionMinutes %>m · Sweep every <%= settings.storage.logCleanupIntervalSeconds %>s</dd>
+      </div>
+    </dl>
+
+    <p class="notice-strip">
+      <strong>Persistence note:</strong> <%= settings.storage.persistenceNotice %> Update environment variables in Render or your deployment host and redeploy to change configuration values.
+    </p>
+  </section>
+</div>
